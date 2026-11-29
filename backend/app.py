@@ -5,7 +5,7 @@ import tempfile
 import threading
 from datetime import date, timedelta
 from pathlib import Path
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, redirect, request, session
 from flask_cors import CORS
 
 BASE = Path(__file__).resolve().parent
@@ -32,7 +32,68 @@ SEED = {
 FILES = {name: DATA / f"{name}.json" for name in SEED}
 
 app = Flask(__name__, static_folder="../frontend", static_url_path="")
+app.secret_key = os.environ.get("SIBUKU_SECRET_KEY", "sibuku-demo-secret-key")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
 CORS(app)
+
+# Akun demo untuk project kelas. Ganti kredensial dan secret key sebelum deployment.
+LOGIN_USERNAME = "admin"
+LOGIN_PASSWORD = "admin"
+
+
+@app.before_request
+def require_login():
+    """Batasi halaman aplikasi dan endpoint data untuk pengguna yang sudah login."""
+    path = request.path
+    public_api_paths = {"/api/login", "/api/logout", "/api/session"}
+
+    if path in public_api_paths:
+        return None
+
+    if path.startswith("/api/") and not session.get("authenticated"):
+        return error("Silakan login terlebih dahulu", 401)
+
+    is_page_request = path == "/" or path.endswith(".html")
+    is_login_page = path == "/login.html"
+
+    if is_page_request and not session.get("authenticated") and not is_login_page:
+        return redirect("/login.html")
+
+    if is_login_page and session.get("authenticated"):
+        return redirect("/index.html")
+
+    return None
+
+
+@app.post("/api/login")
+def login():
+    payload = request.get_json(silent=True) or {}
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", ""))
+
+    if username != LOGIN_USERNAME or password != LOGIN_PASSWORD:
+        return error("Username atau password salah", 401)
+
+    session.clear()
+    session["authenticated"] = True
+    session["username"] = username
+    return jsonify({"message": "Login berhasil", "username": username})
+
+
+@app.post("/api/logout")
+def logout():
+    session.clear()
+    return jsonify({"message": "Logout berhasil"})
+
+
+@app.get("/api/session")
+def get_session():
+    if not session.get("authenticated"):
+        return error("Silakan login terlebih dahulu", 401)
+    return jsonify({"authenticated": True, "username": session.get("username")})
 
 def load_all():
     DATA.mkdir(parents=True, exist_ok=True)
@@ -124,7 +185,7 @@ def file_error(exc):
 
 @app.get("/")
 def home():
-    return app.send_static_file("index.html")
+    return redirect("/index.html" if session.get("authenticated") else "/login.html")
 
 def collection(name, prefix, required):
     keymap = {

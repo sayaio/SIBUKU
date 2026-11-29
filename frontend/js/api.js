@@ -7,6 +7,7 @@ const api = {
     const operation = requestTail.then(() =>
       fetch(`${API_BASE}${path}`, {
         ...options,
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           ...(options.headers || {}),
@@ -25,7 +26,9 @@ const api = {
 
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(body.error || `Permintaan gagal (${response.status})`);
+      const error = new Error(body.error || `Permintaan gagal (${response.status})`);
+      error.status = response.status;
+      throw error;
     }
 
     return body;
@@ -74,6 +77,7 @@ const DB = {
   borrowings: [],
 
   async init() {
+    await api.get('/session');
     await this.refresh();
   },
 
@@ -283,6 +287,18 @@ async function resetData() {
 }
 
 DB.ready = DB.init().catch(error => {
+  if (error.status === 401) {
+    window.location.replace('/login.html');
+    return;
+  }
   showToast(`Layanan belum dapat dihubungi: ${error.message}`, 'danger');
-  throw error;
+});
+
+document.getElementById('btn-logout')?.addEventListener('click', async () => {
+  try {
+    await api.post('/logout');
+    window.location.replace('/login.html');
+  } catch (error) {
+    showToast(error.message, 'danger');
+  }
 });

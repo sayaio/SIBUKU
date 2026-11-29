@@ -1,0 +1,34 @@
+'use strict';
+
+const form = document.getElementById('login-form');
+const errorBox = document.getElementById('login-error');
+const submitButton = document.getElementById('login-submit');
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  errorBox.classList.add('d-none');
+  submitButton.disabled = true;
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  try {
+    const response = await fetch('/api/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Login gagal. Periksa kembali akun Anda.');
+    }
+
+    window.location.replace('/index.html');
+  } catch (error) {
+    errorBox.textContent = error.message || 'Tidak dapat terhubung ke server.';
+    errorBox.classList.remove('d-none');
+    submitButton.disabled = false;
+  }
+});

@@ -12,6 +12,28 @@
 /* ---------- Global ---------- */
 html { scroll-padding-top: calc(var(--nav-h) + 12px); }
 
+/* ---------- Login page ---------- */
+body.login-page {
+  padding-top: 0;
+  background: linear-gradient(135deg, #e0eaff 0%, #f3f4f6 55%, #dbeafe 100%);
+}
+
+.login-card {
+  max-width: 460px;
+  border-radius: 18px;
+}
+
+.login-icon {
+  display: inline-grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 1.8rem;
+}
+
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
