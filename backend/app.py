@@ -48,8 +48,9 @@ CORS(
         "http://127.0.0.1:5000",
         "https://sibuku-frontend.vercel.app",
     ],
+    allow_headers=["Content-Type", "Authorization"],
+    methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
 )
-
 # Akun demo untuk project kelas. Ganti kredensial dan secret key sebelum deployment.
 LOGIN_USERNAME = "admin"
 LOGIN_PASSWORD = "admin"
