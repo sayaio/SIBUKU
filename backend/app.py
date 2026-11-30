@@ -35,9 +35,19 @@ app = Flask(__name__, static_folder="../frontend", static_url_path="")
 app.secret_key = os.environ.get("SIBUKU_SECRET_KEY", "sibuku-demo-secret-key")
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SAMESITE="None",
+    SESSION_COOKIE_SECURE=True,
 )
-CORS(app)
+
+CORS(
+    app,
+    supports_credentials=True,
+    origins=[
+        "http://localhost:5000",
+        "http://127.0.0.1:5000",
+        "https://sibuku-frontend.vercel.app",
+    ],
+)
 
 # Akun demo untuk project kelas. Ganti kredensial dan secret key sebelum deployment.
 LOGIN_USERNAME = "admin"
