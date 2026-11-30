@@ -5,13 +5,11 @@ import tempfile
 import threading
 from datetime import date, timedelta
 from pathlib import Path
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, redirect, request, session
 from flask_cors import CORS
-from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 BASE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("SIBUKU_DATA_DIR", BASE / "data")).resolve()
-SOURCE_FILES = {name: BASE / "data" / f"{name}.json" for name in ("books", "members", "borrowings")}
 LOCK = threading.RLock()
 SEED = {
     'books': [
@@ -33,46 +31,40 @@ SEED = {
 
 FILES = {name: DATA / f"{name}.json" for name in SEED}
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="../frontend", static_url_path="")
 app.secret_key = os.environ.get("SIBUKU_SECRET_KEY", "sibuku-demo-secret-key")
-TOKEN_SERIALIZER = URLSafeTimedSerializer(app.secret_key, salt="sibuku-api-token")
-TOKEN_MAX_AGE = int(os.environ.get("SIBUKU_TOKEN_MAX_AGE", "86400"))
-allowed_origins = [
-    origin.strip().rstrip("/")
-    for origin in os.environ.get("FRONTEND_ORIGINS", "http://localhost:5500,http://127.0.0.1:5500").split(",")
-    if origin.strip()
-]
-CORS(app, resources={r"/api/*": {"origins": allowed_origins}}, supports_credentials=False)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+CORS(app)
 
 # Akun demo untuk project kelas. Ganti kredensial dan secret key sebelum deployment.
 LOGIN_USERNAME = "admin"
 LOGIN_PASSWORD = "admin"
 
 
-def authenticated_username():
-    authorization = request.headers.get("Authorization", "")
-    if not authorization.startswith("Bearer "):
-        return None
-    try:
-        payload = TOKEN_SERIALIZER.loads(
-            authorization[7:], max_age=TOKEN_MAX_AGE
-        )
-    except BadSignature:
-        return None
-    return payload.get("username") if isinstance(payload, dict) else None
-
-
 @app.before_request
 def require_login():
-    """Batasi endpoint API untuk pengguna yang sudah login."""
+    """Batasi halaman aplikasi dan endpoint data untuk pengguna yang sudah login."""
     path = request.path
-    public_api_paths = {"/api/login", "/api/logout"}
+    public_api_paths = {"/api/login", "/api/logout", "/api/session"}
 
-    if request.method == "OPTIONS" or path in public_api_paths or path == "/api/health":
+    if path in public_api_paths:
         return None
 
-    if path.startswith("/api/") and not authenticated_username():
+    if path.startswith("/api/") and not session.get("authenticated"):
         return error("Silakan login terlebih dahulu", 401)
+
+    is_page_request = path == "/" or path.endswith(".html")
+    is_login_page = path == "/login.html"
+
+    if is_page_request and not session.get("authenticated") and not is_login_page:
+        return redirect("/login.html")
+
+    if is_login_page and session.get("authenticated"):
+        return redirect("/index.html")
+
     return None
 
 
@@ -85,21 +77,23 @@ def login():
     if username != LOGIN_USERNAME or password != LOGIN_PASSWORD:
         return error("Username atau password salah", 401)
 
-    token = TOKEN_SERIALIZER.dumps({"username": username})
-    return jsonify({"message": "Login berhasil", "username": username, "token": token})
+    session.clear()
+    session["authenticated"] = True
+    session["username"] = username
+    return jsonify({"message": "Login berhasil", "username": username})
 
 
 @app.post("/api/logout")
 def logout():
+    session.clear()
     return jsonify({"message": "Logout berhasil"})
 
 
 @app.get("/api/session")
 def get_session():
-    username = authenticated_username()
-    if not username:
+    if not session.get("authenticated"):
         return error("Silakan login terlebih dahulu", 401)
-    return jsonify({"authenticated": True, "username": username})
+    return jsonify({"authenticated": True, "username": session.get("username")})
 
 def load_all():
     DATA.mkdir(parents=True, exist_ok=True)
@@ -107,21 +101,7 @@ def load_all():
     missing = False
     for key, path in FILES.items():
         if not path.exists():
-            source_path = SOURCE_FILES[key]
-            if source_path.resolve() != path.resolve() and source_path.exists():
-                try:
-                    value = json.loads(source_path.read_text(encoding="utf-8"))
-                    if not isinstance(value, list) or any(
-                        not isinstance(item, dict) or not item.get("id") for item in value
-                    ):
-                        raise ValueError("format data tidak valid")
-                    result[key] = value
-                except (OSError, ValueError, json.JSONDecodeError) as exc:
-                    raise RuntimeError(
-                        f"Berkas data awal {source_path.name} tidak dapat dibaca: {exc}"
-                    ) from exc
-            else:
-                result[key] = json.loads(json.dumps(SEED[key]))
+            result[key] = json.loads(json.dumps(SEED[key]))
             missing = True
             continue
         try:
@@ -203,9 +183,9 @@ def file_error(exc):
         500,
     )
 
-@app.get("/api/health")
-def health():
-    return jsonify({"status": "ok", "service": "sibuku-api"})
+@app.get("/")
+def home():
+    return redirect("/index.html" if session.get("authenticated") else "/login.html")
 
 def collection(name, prefix, required):
     keymap = {

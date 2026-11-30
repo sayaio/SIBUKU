@@ -3,7 +3,6 @@
 const form = document.getElementById('login-form');
 const errorBox = document.getElementById('login-error');
 const submitButton = document.getElementById('login-submit');
-const API_BASE = (window.SIBUKU_API_URL || '/api').replace(/\/$/, '');
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -14,9 +13,9 @@ form.addEventListener('submit', async event => {
   const password = document.getElementById('password').value;
 
   try {
-    const response = await fetch(`${API_BASE}/login`, {
+    const response = await fetch('/api/login', {
       method: 'POST',
-      credentials: 'omit',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     });
@@ -26,7 +25,6 @@ form.addEventListener('submit', async event => {
       throw new Error(result.error || 'Login gagal. Periksa kembali akun Anda.');
     }
 
-    sessionStorage.setItem('sibukuToken', result.token);
     window.location.replace('/index.html');
   } catch (error) {
     errorBox.textContent = error.message || 'Tidak dapat terhubung ke server.';
