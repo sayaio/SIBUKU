@@ -31,7 +31,6 @@ form.addEventListener('submit', async event => {
       sessionStorage.setItem('sibuku_token', result.token);
     }
 
-window.location.replace('/index.html');
 
     window.location.replace('/index.html');
   } catch (error) {

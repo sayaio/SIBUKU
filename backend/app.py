@@ -50,6 +50,7 @@ CORS(
     ],
     allow_headers=["Content-Type", "Authorization"],
     methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    max_age=600,
 )
 # Akun demo untuk project kelas. Ganti kredensial dan secret key sebelum deployment.
 LOGIN_USERNAME = "admin"
@@ -76,6 +77,8 @@ def is_authenticated():
 @app.before_request
 def require_login():
     """Batasi halaman aplikasi dan endpoint data untuk pengguna yang sudah login."""
+    if request.method == "OPTIONS":
+        return None
     path = request.path
     public_api_paths = {"/api/login", "/api/logout", "/api/session"}
 
