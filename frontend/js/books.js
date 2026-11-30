@@ -14,10 +14,15 @@ function renderBooks(filter = '') {
     : books;
 
   const tbody = document.getElementById('books-tbody');
+  const countLabel = document.getElementById('book-count');
+  if (countLabel) {
+    const available = books.reduce((sum, book) => sum + Number(book.stock || 0), 0);
+    countLabel.textContent = `${filtered.length} dari ${books.length} judul · ${available} eksemplar tersedia`;
+  }
   if (!filtered.length) {
     tbody.innerHTML = `<tr><td colspan="7">
       <div class="empty-state">
-        <div class="empty-icon">📚</div>
+        <div class="empty-icon"><i class="bi bi-journal-x"></i></div>
         <p class="mb-0">Tidak ada buku ditemukan.</p>
       </div>
     </td></tr>`;
@@ -30,18 +35,18 @@ function renderBooks(filter = '') {
                       : 'stock-ok';
     return `
     <tr>
-      <td class="text-muted small">${b.id}</td>
-      <td><strong>${escHtml(b.title)}</strong></td>
+      <td class="text-muted small">${escHtml(b.id)}</td>
+      <td><span class="cell-primary">${escHtml(b.title)}</span><span class="cell-secondary">${escHtml(b.publisher || 'Penerbit belum diisi')}</span></td>
       <td>${escHtml(b.author)}</td>
-      <td><span class="badge bg-secondary">${escHtml(b.category)}</span></td>
+      <td><span class="badge rounded-pill badge-category">${escHtml(b.category)}</span></td>
       <td>${b.year}</td>
-      <td class="${stockClass}">${b.stock} / ${b.total}</td>
+      <td class="stock-cell"><span class="${stockClass}">${b.stock} / ${b.total}</span><div class="stock-meter" aria-label="${b.stock} dari ${b.total} eksemplar tersedia"><span style="width:${b.total ? Math.max(0, Math.min(100, b.stock / b.total * 100)) : 0}%"></span></div></td>
       <td>
-        <button class="btn btn-sm btn-outline-primary me-1 mb-1" onclick="openEditBook('${b.id}')">
-          <i class="bi bi-pencil-fill"></i> Edit
+        <button class="btn btn-sm btn-outline-secondary icon-action me-1 mb-1" onclick="openEditBook('${b.id}')" aria-label="Ubah ${escHtml(b.title)}" title="Ubah buku">
+          <i class="bi bi-pencil"></i>
         </button>
-        <button class="btn btn-sm btn-outline-danger mb-1" onclick="deleteBook('${b.id}')">
-          <i class="bi bi-trash-fill"></i> Hapus
+        <button class="btn btn-sm btn-outline-danger icon-action mb-1" onclick="deleteBook('${b.id}')" aria-label="Hapus ${escHtml(b.title)}" title="Hapus buku">
+          <i class="bi bi-trash3"></i>
         </button>
       </td>
     </tr>`;

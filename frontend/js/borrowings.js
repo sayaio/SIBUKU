@@ -22,14 +22,20 @@ function getBookTitle(id) {
   return b ? b.title : '(Tidak Diketahui)';
 }
 
+function formatLoanDate(value) {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+    .format(new Date(`${value}T00:00:00`));
+}
+
 function statusBadge(borrow) {
   if (borrow.status === 'Dikembalikan') {
-    return '<span class="badge badge-dikembalikan">Dikembalikan</span>';
+    return '<span class="badge rounded-pill badge-dikembalikan">Dikembalikan</span>';
   }
   if (isOverdue(borrow.dueDate, borrow.status)) {
-    return '<span class="badge badge-terlambat">Terlambat</span>';
+    return '<span class="badge rounded-pill badge-terlambat">Terlambat</span>';
   }
-  return '<span class="badge badge-dipinjam text-dark">Dipinjam</span>';
+  return '<span class="badge rounded-pill badge-dipinjam">Dipinjam</span>';
 }
 
 // ── Render tabel ──────────────────────────────────────────────────────────────
@@ -43,10 +49,12 @@ function renderBorrowings() {
       });
 
   const tbody = document.getElementById('borrow-tbody');
+  const countLabel = document.getElementById('borrowing-count');
+  if (countLabel) countLabel.textContent = `${data.length} transaksi ditampilkan · ${all.length} total`;
   if (!data.length) {
     tbody.innerHTML = `<tr><td colspan="8">
       <div class="empty-state">
-        <div class="empty-icon">📋</div>
+      <div class="empty-icon"><i class="bi bi-clipboard2-x"></i></div>
         <p class="mb-0">Tidak ada data peminjaman.</p>
       </div>
     </td></tr>`;
@@ -62,20 +70,20 @@ function renderBorrowings() {
       <td class="text-muted small">${l.id}</td>
       <td>${escHtml(getMemberName(l.memberId))}</td>
       <td>${escHtml(getBookTitle(l.bookId))}</td>
-      <td>${l.borrowDate}</td>
-      <td class="${dueCls}">${l.dueDate}</td>
-      <td>${l.returnDate || '-'}</td>
+      <td>${formatLoanDate(l.borrowDate)}</td>
+      <td class="${dueCls}">${formatLoanDate(l.dueDate)}${overdue ? '<span class="cell-secondary">Perlu dikembalikan</span>' : ''}</td>
+      <td>${formatLoanDate(l.returnDate)}</td>
       <td>${statusBadge(l)}</td>
       <td>
         <div class="d-flex flex-wrap gap-1">
           ${isActive ? `
-            <button class="btn btn-sm btn-success" onclick="returnBook('${l.id}')" title="Kembalikan Buku">
-              <i class="bi bi-arrow-return-left"></i> Kembali
+            <button class="btn btn-sm btn-success icon-action" onclick="returnBook('${l.id}')" title="Kembalikan buku" aria-label="Kembalikan buku ${escHtml(getBookTitle(l.bookId))}">
+              <i class="bi bi-arrow-return-left"></i>
             </button>
-            <button class="btn btn-sm btn-outline-primary" onclick="openEditBorrow('${l.id}')" title="Edit Jatuh Tempo">
+            <button class="btn btn-sm btn-outline-primary icon-action" onclick="openEditBorrow('${l.id}')" title="Ubah jatuh tempo" aria-label="Ubah jatuh tempo peminjaman ${l.id}">
               <i class="bi bi-pencil-fill"></i>
             </button>` : ''}
-          <button class="btn btn-sm btn-outline-danger" onclick="deleteBorrow('${l.id}')" title="Hapus">
+          <button class="btn btn-sm btn-outline-danger icon-action" onclick="deleteBorrow('${l.id}')" title="Hapus peminjaman" aria-label="Hapus peminjaman ${l.id}">
             <i class="bi bi-trash-fill"></i>
           </button>
         </div>

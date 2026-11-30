@@ -7,11 +7,16 @@ function renderMembers(filter = '') {
   const key = filter.toLowerCase().trim();
   const members = DB.getMembers().filter(m => !key || m.name.toLowerCase().includes(key) || m.nim.includes(key));
   const tbody   = document.getElementById('members-tbody');
+  const countLabel = document.getElementById('member-count');
+  if (countLabel) {
+    const activeCount = members.filter(member => member.status === 'Aktif').length;
+    countLabel.textContent = `${members.length} anggota · ${activeCount} aktif`;
+  }
 
   if (!members.length) {
     tbody.innerHTML = `<tr><td colspan="6">
       <div class="empty-state">
-        <div class="empty-icon">👤</div>
+      <div class="empty-icon"><i class="bi bi-person-x"></i></div>
         <p class="mb-0">Belum ada anggota terdaftar.</p>
       </div>
     </td></tr>`;
@@ -24,20 +29,20 @@ function renderMembers(filter = '') {
     const activeLoan = borrowings.filter(l => l.memberId === m.id && l.status === 'Dipinjam').length;
     return `
     <tr>
-      <td class="text-muted small">${m.id}</td>
-      <td><strong>${escHtml(m.name)}</strong></td>
+      <td class="text-muted small">${escHtml(m.id)}</td>
+      <td><span class="cell-primary">${escHtml(m.name)}</span><span class="cell-secondary">${escHtml(m.email || 'Email belum diisi')}</span></td>
       <td><code>${m.nim}</code></td>
       <td>${escHtml(m.major)}</td>
       <td>
-        <span class="badge ${badgeClass}">${m.status}</span>
-        ${activeLoan > 0 ? `<span class="badge bg-warning text-dark ms-1">${activeLoan} pinjaman</span>` : ''}
+        <span class="badge rounded-pill ${badgeClass}">${m.status}</span>
+        ${activeLoan > 0 ? `<span class="badge rounded-pill badge-dipinjam ms-1">${activeLoan} pinjaman aktif</span>` : ''}
       </td>
       <td>
-        <button class="btn btn-sm btn-outline-primary me-1 mb-1" onclick="openEditMember('${m.id}')">
-          <i class="bi bi-pencil-fill"></i> Edit
+        <button class="btn btn-sm btn-outline-secondary icon-action me-1 mb-1" onclick="openEditMember('${m.id}')" aria-label="Ubah data ${escHtml(m.name)}" title="Ubah anggota">
+          <i class="bi bi-pencil"></i>
         </button>
-        <button class="btn btn-sm btn-outline-danger mb-1" onclick="deleteMember('${m.id}')">
-          <i class="bi bi-trash-fill"></i> Hapus
+        <button class="btn btn-sm btn-outline-danger icon-action mb-1" onclick="deleteMember('${m.id}')" aria-label="Hapus ${escHtml(m.name)}" title="Hapus anggota">
+          <i class="bi bi-trash3"></i>
         </button>
       </td>
     </tr>`;
