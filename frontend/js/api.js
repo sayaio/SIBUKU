@@ -1,5 +1,5 @@
 'use strict';
-const API_BASE = window.SIBUKU_API_URL || '/api';
+const API_BASE = (window.SIBUKU_API_URL || '/api').replace(/\/$/, '');
 let requestTail = Promise.resolve();
 
 const api = {
@@ -7,9 +7,12 @@ const api = {
     const operation = requestTail.then(() =>
       fetch(`${API_BASE}${path}`, {
         ...options,
-        credentials: 'same-origin',
+        credentials: 'omit',
         headers: {
           'Content-Type': 'application/json',
+          ...(sessionStorage.getItem('sibukuToken')
+            ? { Authorization: `Bearer ${sessionStorage.getItem('sibukuToken')}` }
+            : {}),
           ...(options.headers || {}),
         },
       }).catch(() => {
@@ -288,7 +291,7 @@ async function resetData() {
 
 DB.ready = DB.init().catch(error => {
   if (error.status === 401) {
-    window.location.replace('/login.html');
+    window.location.replace('login.html');
     return;
   }
   showToast(`Layanan belum dapat dihubungi: ${error.message}`, 'danger');
@@ -297,8 +300,10 @@ DB.ready = DB.init().catch(error => {
 document.getElementById('btn-logout')?.addEventListener('click', async () => {
   try {
     await api.post('/logout');
-    window.location.replace('/login.html');
   } catch (error) {
     showToast(error.message, 'danger');
+  } finally {
+    sessionStorage.removeItem('sibukuToken');
+    window.location.replace('login.html');
   }
 });

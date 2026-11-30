@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sibuku-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4
+    healthCheckPath: /api/health
+    envVars:
+      - key: SIBUKU_DATA_DIR
+        value: /tmp/sibuku-data
+      - key: SIBUKU_SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_ORIGINS
+        sync: false
