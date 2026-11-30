@@ -27,6 +27,12 @@ form.addEventListener('submit', async event => {
       throw new Error(result.error || 'Login gagal. Periksa kembali akun Anda.');
     }
 
+    if (result.token) {
+      sessionStorage.setItem('sibuku_token', result.token);
+    }
+
+window.location.replace('/index.html');
+
     window.location.replace('/index.html');
   } catch (error) {
     errorBox.textContent = error.message || 'Tidak dapat terhubung ke server.';

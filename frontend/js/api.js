@@ -4,12 +4,16 @@ let requestTail = Promise.resolve();
 
 const api = {
   async request(path, options = {}) {
+    const token = sessionStorage.getItem('sibuku_token');
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
     const operation = requestTail.then(() =>
       fetch(`${API_BASE}${path}`, {
         ...options,
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
           ...(options.headers || {}),
         },
       }).catch(() => {
@@ -26,6 +30,9 @@ const api = {
 
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (response.status === 401) {
+        sessionStorage.removeItem('sibuku_token');
+      }
       const error = new Error(body.error || `Permintaan gagal (${response.status})`);
       error.status = response.status;
       throw error;
@@ -297,8 +304,10 @@ DB.ready = DB.init().catch(error => {
 document.getElementById('btn-logout')?.addEventListener('click', async () => {
   try {
     await api.post('/logout');
+  } catch (_) {
+    // Tetap lanjutkan logout di sisi client meski request gagal
+  } finally {
+    sessionStorage.removeItem('sibuku_token');
     window.location.replace('/login.html');
-  } catch (error) {
-    showToast(error.message, 'danger');
   }
 });

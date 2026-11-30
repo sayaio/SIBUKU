@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from flask import Flask, jsonify, redirect, request, session
 from flask_cors import CORS
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 BASE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("SIBUKU_DATA_DIR", BASE / "data")).resolve()
@@ -52,7 +53,24 @@ CORS(
 # Akun demo untuk project kelas. Ganti kredensial dan secret key sebelum deployment.
 LOGIN_USERNAME = "admin"
 LOGIN_PASSWORD = "admin"
+serializer = URLSafeTimedSerializer(app.secret_key, salt="sibuku-auth")
+TOKEN_MAX_AGE = 60 * 60 * 12
 
+def get_bearer_username():
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        token = auth_header.removeprefix("Bearer ").strip()
+        try:
+            data = serializer.loads(token, max_age=TOKEN_MAX_AGE)
+            if isinstance(data, dict) and data.get("username") == LOGIN_USERNAME:
+                return data["username"]
+        except (BadSignature, SignatureExpired):
+            return None
+    return None
+
+
+def is_authenticated():
+    return bool(session.get("authenticated") or get_bearer_username())
 
 @app.before_request
 def require_login():
@@ -63,7 +81,7 @@ def require_login():
     if path in public_api_paths:
         return None
 
-    if path.startswith("/api/") and not session.get("authenticated"):
+    if path.startswith("/api/") and not is_authenticated():
         return error("Silakan login terlebih dahulu", 401)
 
     is_page_request = path == "/" or path.endswith(".html")
@@ -90,7 +108,15 @@ def login():
     session.clear()
     session["authenticated"] = True
     session["username"] = username
-    return jsonify({"message": "Login berhasil", "username": username})
+
+    token = serializer.dumps({"username": username})
+    return jsonify({
+        "message": "Login berhasil",
+        "username": username,
+        "token": token,
+    })
+
+    
 
 
 @app.post("/api/logout")
@@ -101,9 +127,10 @@ def logout():
 
 @app.get("/api/session")
 def get_session():
-    if not session.get("authenticated"):
+    username = session.get("username") or get_bearer_username()
+    if not username:
         return error("Silakan login terlebih dahulu", 401)
-    return jsonify({"authenticated": True, "username": session.get("username")})
+    return jsonify({"authenticated": True, "username": username})
 
 def load_all():
     DATA.mkdir(parents=True, exist_ok=True)
