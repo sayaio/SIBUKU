@@ -1,5 +1,5 @@
 'use strict';
-const API_BASE = window.SIBUKU_API_URL || '/api';
+const API_BASE = window.SIBUKU_API_URL || 'https://sibuku-production.up.railway.app/api';
 let requestTail = Promise.resolve();
 
 const api = {
@@ -7,7 +7,7 @@ const api = {
     const operation = requestTail.then(() =>
       fetch(`${API_BASE}${path}`, {
         ...options,
-        credentials: 'same-origin',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           ...(options.headers || {}),
