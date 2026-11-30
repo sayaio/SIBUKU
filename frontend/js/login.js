@@ -1,5 +1,7 @@
 'use strict';
 
+const API_BASE = window.SIBUKU_API_URL || 'https://sibuku-production.up.railway.app/api';
+
 const form = document.getElementById('login-form');
 const errorBox = document.getElementById('login-error');
 const submitButton = document.getElementById('login-submit');
@@ -13,9 +15,9 @@ form.addEventListener('submit', async event => {
   const password = document.getElementById('password').value;
 
   try {
-    const response = await fetch('/api/login', {
+    const response = await fetch(`${API_BASE}/login`, {
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
     });
