@@ -1,5 +1,5 @@
 'use strict';
-const API_BASE = window.SIBUKU_API_URL || 'https://sibuku-production.up.railway.app';
+const API_BASE = window.SIBUKU_API_URL || 'https://sibuku-production.up.railway.app/api';
 let requestTail = Promise.resolve();
 
 const api = {
